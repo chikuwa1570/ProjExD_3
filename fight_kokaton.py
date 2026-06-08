@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -66,15 +67,18 @@ class Bird:
 
 class Beam:
     def __init__(self, bird: "Bird"):
-        self.img = pg.image.load("fig/beam.png")
+        self.vx, self.vy = bird.dire
+        angle = math.degrees(math.atan2(-self.vy, self.vx))
+        self.img = pg.transform.rotozoom(pg.image.load("fig/beam.png"), angle, 1.0)
+        self.vx = math.cos(math.radians(angle))
+        self.vy = -math.sin(math.radians(angle))
         self.rct: pg.Rect = self.img.get_rect()
-        self.rct.centery = bird.rct.centery
-        self.rct.left = bird.rct.right
-        self.vx, self.vy = +5, 0
+        self.rct.centery = bird.rct.centery + bird.rct.height * self.vy
+        self.rct.centerx = bird.rct.centerx + bird.rct.width * self.vx
 
     def update(self, screen: pg.Surface) -> bool:
         if check_bound(self.rct) == (True, True):
-            self.rct.move_ip(self.vx, self.vy)
+            self.rct.move_ip(self.vx * 5, self.vy * 5)
             screen.blit(self.img, self.rct)
             return True
         return False
@@ -147,13 +151,21 @@ def main():
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 beams.append(Beam(bird))
         screen.blit(bg_img, [0, 0])
+
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
                 bird.change_img(8, screen)
                 score.update(screen)
                 pg.display.update()
                 time.sleep(1)
+                font = pg.font.SysFont(None, 80)
+                go_img = font.render("GAME OVER", True, (255, 0, 0))
+                go_rct = go_img.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+                screen.blit(go_img, go_rct)
+                pg.display.update()
+                time.sleep(2)
                 return
+
         next_beams = []
         for beam in beams:
             hit = False
@@ -171,7 +183,9 @@ def main():
                 next_beams.append(beam)
         bombs = [b for b in bombs if b is not None]
         beams = next_beams
+
         exps = [e for e in exps if e.update(screen)]
+
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
         for bomb in bombs:
