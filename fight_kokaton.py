@@ -99,6 +99,23 @@ class Bomb:
         screen.blit(self.img, self.rct)
 
 
+class Explosion:
+    def __init__(self, center: tuple[int, int]):
+        img = pg.image.load("fig/explosion.gif")
+        self.imgs = [img, pg.transform.flip(img, 1, 1)]
+        self.img = self.imgs[0]
+        self.rct: pg.Rect = self.img.get_rect(center=center)
+        self.life = 50
+
+    def update(self, screen: pg.Surface) -> bool:
+        self.life -= 1
+        self.img = self.imgs[self.life // 10 % 2]
+        if self.life > 0:
+            screen.blit(self.img, self.rct)
+            return True
+        return False
+
+
 class Score:
     def __init__(self):
         self.font = pg.font.SysFont(None, 50)
@@ -119,6 +136,7 @@ def main():
     bird = Bird((300, 200))
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beams = []
+    exps = []
     score = Score()
     clock = pg.time.Clock()
     tmr = 0
@@ -141,6 +159,7 @@ def main():
             hit = False
             for i in range(len(bombs)):
                 if bombs[i] is not None and beam.rct.colliderect(bombs[i].rct):
+                    exps.append(Explosion(bombs[i].rct.center))
                     bombs[i] = None
                     score.value += 1
                     bird.change_img(6, screen)
@@ -152,6 +171,7 @@ def main():
                 next_beams.append(beam)
         bombs = [b for b in bombs if b is not None]
         beams = next_beams
+        exps = [e for e in exps if e.update(screen)]
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
         for bomb in bombs:
